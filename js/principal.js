@@ -9,7 +9,8 @@ import { tela as desenho } from './pecas.js';
 const $ = (i) => document.getElementById(i), CH = 'ferias-de-ciber', leve = matchMedia('(pointer:coarse)').matches || innerWidth < 800, el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
 const novo = () => ({ rosto: 'iara', feitas: {}, desc: 55, enzo: 0, conchas: [], rec: 0, redes: {}, cocos: {}, postais: {}, t: 0, desabou: 0 });
 const E = Object.assign(novo(), abre.salvo || {});
-const fundo = (m) => new Promise((ok, mal) => { const w = new Worker(new URL('./fundo.js', import.meta.url), { type: 'module' }); w.onmessage = (e) => { ok(e.data); w.terminate(); }; w.onerror = mal; w.postMessage(m); });
+// Se o navegador recusar o ajudante, a conta é feita aqui mesmo.
+const fundo = (m) => new Promise((ok, mal) => { const w = new Worker(new URL('./fundo.js', import.meta.url), { type: 'module' }); w.onmessage = (e) => { ok(e.data); w.terminate(); }; w.onerror = mal; w.postMessage(m); }).catch(async () => { const { calcula } = await import('./fundo.js'); await respira(); return calcula(m); });
 // Dois ajudantes dividem o fundo do mar; um terceiro pinta o mapa.
 const NF = 1024, pFundo = Promise.all([fundo({ N: NF, linhas: [0, NF / 2] }), fundo({ N: NF, linhas: [NF / 2, NF] })]).then(([a, b]) => { const d = new Uint16Array(NF * NF); d.set(a); d.set(b, a.length); return d; }), pBase = fundo({ tipo: 'mapa' });
 rosto(abre.rosto).catch(() => {});
