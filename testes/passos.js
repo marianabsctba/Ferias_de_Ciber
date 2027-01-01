@@ -1,0 +1,14 @@
+// Mede o escorregão do pé e monta uma tira de quadros de perfil. No console, só em localhost: (await import('/testes/passos.js')).mede(['KeyW'], 3)
+const J = window.__jogo, K = (t, c) => dispatchEvent(new KeyboardEvent(t, { code: c })), IN = [53.05, 99.77], ANG = -2.6529;
+const poe = (em, a) => { [J.eu.x, J.eu.z] = em; J.eu.y = J.piso(...em); J.eu.vy = 0; J.eu.chao = true; J.eu.vel = 0; J.eu.dir = null; J.eu.ang = ANG; J.olho.a = a; J.E.rec = 99; };
+export function mede(tecs, seg = 3, em = IN) {
+  const h = J.eu.g; let sk; h.traverse((o) => { if (o.isSkinnedMesh) sk = o.skeleton; }); poe(em, ANG); tecs.forEach((c) => K('keydown', c)); const V = h.position.constructor; let ant = null, des = 0, n = 0, cont = 0, fr = 0, fura = 0, dist = 0, pior = 0, alto = 0, px, pz;
+  for (let i = 0; i < seg * 60; i++) { J.olho.solto = 0; J.cego = 1; J.passo(1 / 60); h.updateMatrixWorld(true); const pts = [10, 13].flatMap((k) => [[0, -0.078, 0.135], [0, -0.078, -0.055]].map((p) => { const q = new V(...p).applyMatrix4(sk.bones[k].matrixWorld); return { x: q.x, z: q.z, al: q.y - J.piso(q.x, q.z) }; }));
+    if (i > 40) { fr++; dist += Math.hypot(J.eu.x - px, J.eu.z - pz); let c = false; const pes = h.userData.pas.pes; for (const k of [0, 2]) { const e = pes[k / 2], i = pts[k].al < pts[k + 1].al ? k : k + 1, p = pts[i]; const ok = e.no && h.userData.pas.w > 0.99; if (!ok || !e.antes) { e.antes = ok; continue; } fura = Math.min(fura, pts[k].al, pts[k + 1].al); alto = Math.max(alto, p.al); {const k = i; const d = Math.hypot(p.x - ant[k].x, p.z - ant[k].z) * 60; des += d; pior = Math.max(pior, d); n++; c = true; } } if (c) cont++; } ant = pts; px = J.eu.x; pz = J.eu.z; }
+  tecs.forEach((c) => K('keyup', c)); J.cego = 0; const f = (x) => +x.toFixed(2); return { vel: f(dist / fr * 60), escorregao: f(des / Math.max(n, 1)), pior: f(pior), contato: f(cont / fr), fura: f(fura), alto: f(alto) };
+}
+export function tira(tecs, { cada = 4, n = 10, parado = false, lado = Math.PI / 2, lin = 0, p = 0.03, em = IN } = {}) {
+  let o = document.getElementById('tira'); if (!o) { o = document.createElement('canvas'); o.id = 'tira'; o.width = 1200; o.height = 900; o.style.cssText = 'position:fixed;inset:0;width:100vw;z-index:99'; document.body.append(o); } const t = document.getElementById('tela'), x = o.getContext('2d'), a = ANG + lado, fixa = () => { J.olho.solto = 0; J.olho.a = a; };
+  poe(em, a); J.olho.p = p; J.olho.d = 3.4; J.camSalta = true; J.cego = 1; for (let i = 0; i < 20; i++) { fixa(); J.passo(1 / 60); } tecs.forEach((c) => K('keydown', c)); if (!parado) for (let i = 0; i < 50; i++) { fixa(); J.passo(1 / 60); }
+  for (let k = 0; k < n; k++) { for (let i = 0; i < cada; i++) { fixa(); J.cego = i < cada - 1; J.passo(1 / 60); } const h = t.height * 0.72, w = h * 0.53; x.drawImage(t, t.width / 2 - w / 2, t.height * 0.25, w, h, k * 120, lin * 225, 120, 225); } tecs.forEach((c) => K('keyup', c)); J.cego = 0;
+}
