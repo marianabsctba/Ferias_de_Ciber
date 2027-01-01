@@ -2,6 +2,8 @@
 
 Jogo de aventura em 3D, no navegador. Três anos de férias vencidas, seis ilhas, um barco chamado Modo Avião, uma gata clandestina na mala e um plantão que não larga do seu pé.
 
+**Jogar:** https://marianabsctba.github.io/Ferias_de_Ciber/
+
 ![Barco no mar ao entardecer, com uma ilha ao fundo](capa.jpg)
 
 Enquanto você tenta descansar, alguém dispara quatro milhões de e-mails por hora contra a empresa. O estagiário batizou o atacante de APT-FÉRIAS. Cada ilha resolvida dá uma pista.
