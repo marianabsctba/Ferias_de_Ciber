@@ -1,0 +1,9 @@
+{
+  "name": "ferias-de-ciber",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Jogo de aventura: férias num arquipélago onde o plantão não larga do seu pé",
+  "type": "module",
+  "license": "MIT",
+  "scripts": { "dev": "node scripts/servidor.mjs", "test": "node --test \"testes/*.test.mjs\"" }
+}
