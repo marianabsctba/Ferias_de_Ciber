@@ -1,7 +1,7 @@
 // Pessoas: rosto realista (MakeHuman, CC0) sobre um corpo com esqueleto montado por código.
 import * as T from '../lib/three.module.min.js';
 import { insiste, json, binGz } from './rede.js';
-import { estampa } from './pecas.js';
+import { estampa } from './pecas.js'; import { passada } from './passada.js';
 const COR = { iara: { pele: '#eac3a8', cabelo: '#6a5148' }, davi: { pele: '#fbeadb', cabelo: '#8f8f98', sobrancelha: '#40383a' }, lucia: { pele: '#ffe6d6', cabelo: '#8a7c7c' }, teo: { pele: '#fff1ea', cabelo: '#d9a27c' } };
 const ORD = { pele: 0, roupa: 0, olhos: 1, cabelo: 2, sobrancelha: 3, cilios: 4 }, crus = {}, texs = {};
 const tex = (u) => texs[u] ||= insiste(() => new T.TextureLoader().loadAsync(u)).then((t) => { t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; });
@@ -68,10 +68,12 @@ export async function pessoa(f, id) {
   const [quad, esp, pei, pes, aE, fE, aD, fD, cE, nE, pE, cD, nD, pD] = ossos, S = Math.sin, iP = r.expr.indexOf('pisca'), iS = r.expr.indexOf('sorriso'), iB = r.expr.indexOf('boca'), at = {}; let sm = null;
   // Mistura a pose atual com a desejada, para nenhum gesto dar tranco.
   const alvo = new Map(), R = (o, x = 0, y = 0, z = 0) => alvo.set(o, [x, y, z]);
-  const api = { G, ossos, fala: 0, modo: 'parado', fase: Math.random() * 9, quadro(dt, t, v = 0) {
+  const pas = passada(quad, [[cE, nE, pE], [cD, nD, pD]]), plano = () => G.position.y;
+  G.userData.pas = pas.est;
+  const api = { G, ossos, pas: pas.est, fala: 0, modo: 'parado', fase: Math.random() * 9, quadro(dt, t, v = 0, chao = plano) {
     t += api.fase; for (const o of ossos) R(o); let y = 0, rx = 0; const b = S(t * 1.7) * 0.5 + 0.5, mo = api.modo;
     R(aE, 0, 0, 0.07); R(aD, 0, 0, -0.07); R(fE, -0.16); R(fD, -0.16); R(pei, -0.02 - b * 0.018); R(pes, 0.02, S(t * 0.37) * 0.22, S(t * 0.29) * 0.03); R(esp, 0.02, 0, S(t * 0.5) * 0.012);
-    if (mo === 'anda') { const k = Math.min(1, v / 5.5), co = Math.max(0, v / 9 - 0.45) * 1.8, p = api.passo = (api.passo || 0) + dt * (4.5 + v * 0.82), A = 0.42 + 0.3 * k + 0.16 * co, j = (q) => 0.12 + Math.max(0, S(q + 0.9)) * (0.75 + co * 0.55); R(cE, -S(p) * A, 0, 0.01); R(cD, S(p) * A, 0, -0.01); R(nE, j(p + 3.1416)); R(nD, j(p)); R(pE, S(p) * 0.22 - 0.06); R(pD, -S(p) * 0.22 - 0.06); R(aE, S(p) * A * 0.85, 0, 0.1); R(aD, -S(p) * A * 0.85, 0, -0.1); R(fE, -0.35 - co * 1.1 - k * 0.15); R(fD, -0.35 - co * 1.1 - k * 0.15); R(esp, 0.04 + co * 0.14, S(p) * 0.07); R(pei, 0, S(p) * 0.1); R(quad, 0, -S(p) * 0.08); R(pes, -co * 0.1); y = Math.abs(S(p)) * 0.035 - 0.025 - co * 0.02; }
+    let an = null; if (mo === 'anda') { an = pas.tronco(dt, v); const r = an.m.r; R(quad, an.inclina * 0.4, an.giro, an.rola); R(esp, an.inclina * 0.5, an.peito * 0.5, -an.rola); R(pei, an.inclina * 0.3, an.peito * 0.5); R(pes, -an.inclina * 0.8, -an.giro - an.peito); R(aE, an.braco[0], 0, 0.1 + r * 0.06); R(aD, an.braco[1], 0, -0.1 - r * 0.06); R(fE, an.cotovelo[0], -r * 0.35); R(fD, an.cotovelo[1], r * 0.35); if (api.carga) { R(aE, -0.55, -0.2, 0.12); R(aD, -0.55, 0.2, -0.12); R(fE, -1.5, -0.9); R(fD, -1.5, 0.9); } for (const o of [cE, nE, pE, cD, nD, pD]) alvo.delete(o); y = an.y; } else pas.para();
     if (mo === 'pula') { R(cE, -0.7); R(nE, 0.9); R(cD, -0.15); R(nD, 0.6); R(aE, -0.5, 0, 0.6); R(aD, -0.5, 0, -0.6); R(fE, -0.5); R(fD, -0.5); }
     if (mo === 'nada') { const p = t * 4.2; rx = 1.25; y = -0.05; R(aE, -2.9 + S(p) * 1.2, 0, 0.35); R(aD, -2.9 + S(p + 3.14) * 1.2, 0, -0.35); R(fE, -0.4); R(fD, -0.4); R(cE, S(p * 2) * 0.28); R(cD, -S(p * 2) * 0.28); R(nE, 0.2); R(nD, 0.2); R(pE, 0.9); R(pD, 0.9); R(pes, -0.95); }
     if (mo === 'senta') { y = -0.42; R(cE, -1.5, 0, 0.1); R(cD, -1.5, 0, -0.1); R(nE, 1.45); R(nD, 1.45); R(aE, -0.55, 0, 0.1); R(aD, -0.55, 0, -0.1); R(fE, -0.75); R(fD, -0.75); }
@@ -79,7 +81,7 @@ export async function pessoa(f, id) {
     if (mo === 'acena') { R(aD, 0, 0, -2.65); R(fD, -0.2, 0, -0.35 - S(t * 8) * 0.35); }
     if (mo === 'danca') { const p = t * 5.2; R(quad, 0, S(p) * 0.22, S(p) * 0.08); R(esp, 0, -S(p) * 0.2, -S(p) * 0.1); R(aE, -1.1 + S(p) * 0.4, 0, 0.5); R(aD, -1.1 - S(p) * 0.4, 0, -0.5); R(fE, -1.1); R(fD, -1.1); R(cE, -0.25 - S(p) * 0.15); R(cD, -0.25 + S(p) * 0.15); R(nE, 0.45 + S(p) * 0.2); R(nD, 0.45 - S(p) * 0.2); y = -0.04 + Math.abs(S(p)) * 0.03; }
     if (mo === 'bracos') { R(aE, -0.55, -0.2, 0.12); R(aD, -0.55, 0.2, -0.12); R(fE, -1.5, -0.9); R(fD, -1.5, 0.9); }
-    if (api.olha != null) alvo.set(pes, [0.02, api.olha * 0.7, 0]); const k = 1 - Math.exp(-dt * (mo === 'anda' ? 22 : 9)); for (const [o, a] of alvo) { o.rotation.x += (a[0] - o.rotation.x) * k; o.rotation.y += (a[1] - o.rotation.y) * k; o.rotation.z += (a[2] - o.rotation.z) * k; } sm ??= [0, 0]; sm[0] += (y - sm[0]) * k; sm[1] += (rx - sm[1]) * k; quad.position.y = 0.95 + sm[0]; quad.rotation.x += sm[1] * 1; if (Math.abs(sm[1]) > 0.001) { quad.rotation.x = sm[1]; }
+    if (api.olha != null) alvo.set(pes, [0.02, api.olha * 0.7, 0]); const k = 1 - Math.exp(-dt * (mo === 'anda' ? 30 : 11)); for (const [o, a] of alvo) { o.rotation.x += (a[0] - o.rotation.x) * k; o.rotation.y += (a[1] - o.rotation.y) * k; o.rotation.z += (a[2] - o.rotation.z) * k; } sm ??= [0, 0]; sm[0] += (y - sm[0]) * k; sm[1] += (rx - sm[1]) * k; quad.position.y = 0.95 + sm[0]; quad.rotation.x += sm[1] * 1; if (Math.abs(sm[1]) > 0.001) { quad.rotation.x = sm[1]; } quad.position.x += ((an?.x || 0) - quad.position.x) * k; if (an) pas.pernas(dt, G, chao);
     const pi = t % 3.9 < 0.13 ? 1 : 0; for (const m of ms) { m.morphTargetInfluences[iP] = pi; m.morphTargetInfluences[iS] = 0.55; m.morphTargetInfluences[iB] = api.fala ? Math.max(0, S(t * 13) * 0.5 + S(t * 7.3) * 0.4) : 0; }
   } };
   return api;
