@@ -1,5 +1,5 @@
 // Chão e vegetação das ilhas.
-import * as T from '../lib/three.module.js';
+import * as T from '../lib/three.module.min.js';
 import { ILHAS, altura, nuvem, ruido, dado, lugar, suave } from './ilhas.js';
 import { Monta, FOLHA, MAT } from './pecas.js';
 export const vento = { value: 0 };

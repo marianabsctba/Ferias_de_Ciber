@@ -1,5 +1,5 @@
 // Peças de montar: junta formas simples em uma malha só, com cor por vértice, e texturas desenhadas na hora.
-import * as T from '../lib/three.module.js';
+import * as T from '../lib/three.module.min.js';
 import { dado } from './ilhas.js';
 export const MAT = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.82 });
 export class Monta {

@@ -1,5 +1,5 @@
 // Retrato vivo de quem fala, na caixa de diálogo.
-import * as T from '../lib/three.module.js';
+import * as T from '../lib/three.module.min.js';
 import { busto } from './gente.js'; import { carregaGata } from './gata.js';
 export class Retrato {
   constructor(cv) { this.cv = cv; this.r = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true }); this.r.setSize(260, 300, false); this.r.toneMapping = T.ACESFilmicToneMapping; this.c = new T.Scene(); this.cam = new T.PerspectiveCamera(22, 260 / 300, 0.05, 10); const a = new T.DirectionalLight('#fff1dc', 2.6), b = new T.DirectionalLight('#8fd8ff', 1.3); a.position.set(-1.2, 1.4, 2); b.position.set(2, 0.4, -1); this.c.add(a, b, new T.HemisphereLight('#dff4ff', '#e8c9a0', 1.5)); this.b = {}; this.vez = 0; this.falando = 0; }

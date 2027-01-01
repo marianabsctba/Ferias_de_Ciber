@@ -1,5 +1,5 @@
 // Construções, barco, bichos e objetos das missões.
-import * as T from '../lib/three.module.js';
+import * as T from '../lib/three.module.min.js';
 import { ILHA, altura, lugar, piso } from './ilhas.js';
 import { Monta, PALHA, TABUA, placa, tela } from './pecas.js';
 const mat = (o) => new T.MeshStandardMaterial({ roughness: 0.8, ...o }), tab = mat({ map: TABUA, vertexColors: true }), palha = mat({ map: PALHA, side: T.DoubleSide, roughness: 1 }), cor = mat({ vertexColors: true });

@@ -3,12 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Férias de Ciber</title>
 <meta name="description" content="Seis ilhas, um barco, uma gata clandestina e o plantão que não larga do seu pé. Jogo difícil de cibersegurança, grátis no navegador.">
 <meta property="og:title" content="Férias de Ciber"><meta property="og:description" content="Seis ilhas, um barco, uma gata clandestina e o plantão que não larga do seu pé. Difícil de propósito."><meta property="og:image" content="https://marianabsctba.github.io/Ferias_de_Ciber/capa.jpg"><meta property="og:url" content="https://marianabsctba.github.io/Ferias_de_Ciber/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c3b52">
 <link rel="icon" href="icone.svg" type="image/svg+xml"><link rel="stylesheet" href="css/ferias.css">
+<link rel="preload" href="vista.webp" as="image" fetchpriority="high">
+<link rel="modulepreload" href="lib/three.core.min.js"><link rel="modulepreload" href="lib/three.module.min.js"><link rel="modulepreload" href="js/abertura.js"><link rel="modulepreload" href="js/ceu.js"><link rel="modulepreload" href="js/coisas.js"><link rel="modulepreload" href="js/desafios.js"><link rel="modulepreload" href="js/fundo.js"><link rel="modulepreload" href="js/gata.js"><link rel="modulepreload" href="js/gente.js"><link rel="modulepreload" href="js/historia.js"><link rel="modulepreload" href="js/ilhas.js"><link rel="modulepreload" href="js/mapa.js"><link rel="modulepreload" href="js/missoes.js"><link rel="modulepreload" href="js/pecas.js"><link rel="modulepreload" href="js/principal.js"><link rel="modulepreload" href="js/rede.js"><link rel="modulepreload" href="js/retrato.js"><link rel="modulepreload" href="js/som.js"><link rel="modulepreload" href="js/terra.js">
 </head>
 <body>
 <canvas id="tela" aria-label="Vista do arquipélago"></canvas>
@@ -29,11 +31,14 @@
 <div id="cortina"></div>
 <main id="inicio">
   <div class="cartaz"><h1>Férias<br>de Ciber</h1><p>Três anos de férias vencidas. Seis ilhas. Um plantão que não larga do seu pé.</p>
-  <div id="entrar"><p id="carrega">Enchendo o mar…</p></div>
+  <p id="quem">Quem vai de férias?</p>
+  <div class="rostos" role="group" aria-labelledby="quem"><button data-r="iara" aria-pressed="true"><img src="gente/rosto-iara.webp" width="96" height="112" alt="Personagem 1"></button><button data-r="lucia" aria-pressed="false"><img src="gente/rosto-lucia.webp" width="96" height="112" alt="Personagem 2"></button><button data-r="davi" aria-pressed="false"><img src="gente/rosto-davi.webp" width="96" height="112" alt="Personagem 3"></button><button data-r="teo" aria-pressed="false"><img src="gente/rosto-teo.webp" width="96" height="112" alt="Personagem 4"></button></div>
+  <div class="linha"><button id="b-vai" class="forte">Começar as férias</button><button id="b-zero" hidden>Começar do zero</button></div>
+  <p id="carrega" hidden><span id="carrega-t"></span><span id="carrega-f"><i id="carrega-b"></i></span></p>
   <p class="nota">Difícil de propósito. Errar custa descanso, e sem descanso você desaba na rede.</p></div>
   <footer>Jogo livre, feito no Brasil. <a href="https://github.com/marianabsctba/Ferias_de_Ciber">Código e fontes</a>. Sites e pessoas são inventados.</footer>
 </main>
 <noscript>O jogo precisa de JavaScript ligado.</noscript>
-<script type="module" src="js/principal.js"></script>
+<script type="module" src="js/abertura.js"></script>
 </body>
 </html>

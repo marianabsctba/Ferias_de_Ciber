@@ -1,5 +1,5 @@
 // Pantera, a gata de bordo: pelo em camadas, esqueleto simples e opinião sobre tudo.
-import * as T from '../lib/three.module.js';
+import * as T from '../lib/three.module.min.js';
 import { json, binGz } from './rede.js';
 export async function carregaGata(camadas = 9) {
   const [f, buf] = await Promise.all([json('gente/pantera.json'), binGz('gente/pantera.bin.gz')]);

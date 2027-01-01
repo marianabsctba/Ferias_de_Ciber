@@ -1,5 +1,5 @@
 // Céu, luz e mar. Cada ilha tem a sua hora do dia; no caminho, as cores se misturam.
-import * as T from '../lib/three.module.js';
+import * as T from '../lib/three.module.min.js';
 import { MAR, altura } from './ilhas.js';
 const H = {
   manha:  { topo: '#2f86d6', hor: '#cdeaf2', sol: '#fff1d2', luz: 3.1, amb: 1.25, chao: '#d8c9a0', raso: '#5fe3d3', fundo: '#0b6fa6', el: 38, az: 120, est: 0, nuv: '#ffffff' },
@@ -17,15 +17,18 @@ float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*rd(p);p=p*2.03+17.;a*
 const CEU = `uniform vec3 uTopo,uHor,uSol,uNuv,uDir;uniform float uEst,uT;${RUIDO}
 vec3 ceu(vec3 d,float nuvens){float y=max(d.y,0.);vec3 c=mix(uHor,uTopo,1.-pow(1.-min(y*1.25,1.),2.2));float s=max(dot(d,uDir),0.);
 c+=uSol*(pow(s,7.)*.16+pow(s,60.)*.3)*(1.-uEst*.6);
-if(nuvens>.5){if(uEst>.02){vec2 q=d.xz/(d.y+.35)*70.;vec2 i=floor(q);float h=hs(i);float b=smoothstep(.42,.0,length(fract(q)-.5-.3*(vec2(hs(i+3.),hs(i+7.))-.5)));c+=vec3(.95,.97,1.)*b*step(.955,h)*uEst*(.55+.45*sin(uT*2.+h*900.))*smoothstep(.02,.25,d.y);}
+
+#ifdef NUVENS
+if(uEst>.02){vec2 q=d.xz/(d.y+.35)*70.;vec2 i=floor(q);float h=hs(i);float b=smoothstep(.42,.0,length(fract(q)-.5-.3*(vec2(hs(i+3.),hs(i+7.))-.5)));c+=vec3(.95,.97,1.)*b*step(.955,h)*uEst*(.55+.45*sin(uT*2.+h*900.))*smoothstep(.02,.25,d.y);}
 c+=uSol*(smoothstep(.99935,.9996,s)*mix(9.,1.6,uEst));
-vec2 p=d.xz/(d.y+.14)*1.1+uT*.006;float n=fb(p);float m=smoothstep(.5,.78,n)*smoothstep(.0,.16,d.y);float l=clamp((n-fb(p+uDir.xz*.13))*3.2+.72,.45,1.15);c=mix(c,mix(uNuv*l,uHor,.18),m*.88);}
+vec2 p=d.xz/(d.y+.14)*1.1+uT*.006;float n=fb(p);float m=smoothstep(.5,.78,n)*smoothstep(.0,.16,d.y);float l=clamp((n-fb(p+uDir.xz*.13))*3.2+.72,.45,1.15);c=mix(c,mix(uNuv*l,uHor,.18),m*.88);
+#endif
 return c;}`;
 export class Ceu {
-  constructor(cena, leve) {
+  constructor(cena, leve, fundo) {
     this.a = {}; for (const c of CORES) this.a[c] = H.manha[c].clone(); for (const n of NUM) this.a[n] = H.manha[n];
     const u = this.u = { uTopo: { value: this.a.topo }, uHor: { value: this.a.hor }, uSol: { value: this.a.sol }, uNuv: { value: this.a.nuv }, uDir: { value: new T.Vector3(0, 1, 0) }, uEst: { value: 0 }, uT: { value: 0 } };
-    this.domo = new T.Mesh(new T.SphereGeometry(1800, 32, 20), new T.ShaderMaterial({ uniforms: u, side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}', fragmentShader: `varying vec3 vD;${CEU}void main(){vec3 d=normalize(vD);gl_FragColor=vec4(ceu(d,1.),1.);#include <tonemapping_fragment>
+    this.domo = new T.Mesh(new T.SphereGeometry(1800, 32, 20), new T.ShaderMaterial({ uniforms: u, side: T.BackSide, depthWrite: false, fog: false, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.99999;}', defines: { NUVENS: 1 }, fragmentShader: `varying vec3 vD;${CEU}void main(){vec3 d=normalize(vD);gl_FragColor=vec4(ceu(d,1.),1.);#include <tonemapping_fragment>
 #include <colorspace_fragment>
 }`.replace('1.);#include', '1.);\n#include') }));
     this.domo.renderOrder = -2; this.domo.frustumCulled = false; cena.add(this.domo);
@@ -33,7 +36,7 @@ export class Ceu {
     this.sol = new T.DirectionalLight('#fff', 3); this.sol.castShadow = true; const s = this.sol.shadow; s.mapSize.setScalar(leve ? 1024 : 2048); s.camera.left = s.camera.bottom = -42; s.camera.right = s.camera.top = 42; s.camera.near = 1; s.camera.far = 260; s.bias = -0.0006; s.normalBias = 0.06; cena.add(this.sol, this.sol.target);
     this.hem = new T.HemisphereLight('#fff', '#ccc', 1); cena.add(this.hem);
     // Mapa de profundidade do arquipélago inteiro, para a cor da água e a espuma.
-    const N = 1024, d = new Uint16Array(N * N); for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) d[j * N + i] = T.DataUtils.toHalfFloat(altura(MAR.x + (i + 0.5) / N * MAR.L, MAR.z + (j + 0.5) / N * MAR.L));
+    const N = Math.sqrt(fundo.length), d = fundo;
     const tx = new T.DataTexture(d, N, N, T.RedFormat, T.HalfFloatType); tx.minFilter = tx.magFilter = T.LinearFilter; tx.needsUpdate = true; this.fundoTex = tx;
     const g = new T.BufferGeometry(), V = [], I = [], an = leve ? 90 : 140, se = leve ? 90 : 128; V.push(0, 0, 0); for (let r = 1; r <= an; r++) { const R = 0.9 * r + 1700 * (r / an) ** 5; for (let s = 0; s < se; s++) { const a = s / se * 6.28318 + (r & 1) * 0.5 / se * 6.28318; V.push(Math.cos(a) * R, 0, Math.sin(a) * R); } }
     for (let s = 0; s < se; s++) I.push(0, 1 + (s + 1) % se, 1 + s); for (let r = 0; r < an - 1; r++) for (let s = 0; s < se; s++) { const a = 1 + r * se + s, b = 1 + r * se + (s + 1) % se, c = a + se, e = b + se; I.push(a, b, c, b, e, c); } g.setAttribute('position', new T.Float32BufferAttribute(V, 3)); g.setIndex(I);

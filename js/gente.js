@@ -1,5 +1,5 @@
 // Pessoas: rosto realista (MakeHuman, CC0) sobre um corpo com esqueleto montado por código.
-import * as T from '../lib/three.module.js';
+import * as T from '../lib/three.module.min.js';
 import { insiste, json, binGz } from './rede.js';
 import { estampa } from './pecas.js';
 const COR = { iara: { pele: '#eac3a8', cabelo: '#6a5148' }, davi: { pele: '#fbeadb', cabelo: '#8f8f98', sobrancelha: '#40383a' }, lucia: { pele: '#ffe6d6', cabelo: '#8a7c7c' }, teo: { pele: '#fff1ea', cabelo: '#d9a27c' } };

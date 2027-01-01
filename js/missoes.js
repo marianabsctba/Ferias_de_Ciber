@@ -3,7 +3,7 @@ import { GENTE, PISTAS } from './historia.js';
 import { lugar, ILHA, piso, altura, dado } from './ilhas.js';
 import { wifi, qrs, backups, corrente, luau, PEDRAS, REGRAS, baralha } from './desafios.js';
 import { brilho, caranguejo } from './coisas.js';
-import * as T from '../lib/three.module.js';
+import * as T from '../lib/three.module.min.js';
 
 export function missoes(J) {
   const { E } = J, r = dado((Math.random() * 1e9) | 0), M = {}, seta = (i, k) => () => lugar(ILHA[i], k), nome = (k) => GENTE[k].nome;

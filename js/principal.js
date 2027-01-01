@@ -1,24 +1,29 @@
 // Férias de Ciber: laço do jogo, controles, conversa, telefone e álbum.
-import * as T from '../lib/three.module.js';
+import { abre, pedido, progresso, respira } from './abertura.js';
+import * as T from '../lib/three.module.min.js';
 import { ILHAS, ILHA, MAR, altura, piso, lugar, ilhaPerto, dado, limita } from './ilhas.js';
 import { Ceu } from './ceu.js'; import { fazIlha, vento } from './terra.js'; import { monta, animaCena } from './coisas.js';
-import { pessoa } from './gente.js'; import { Retrato } from './retrato.js'; import { carregaGata } from './gata.js';
+import { pessoa, rosto } from './gente.js'; import { Retrato } from './retrato.js'; import { carregaGata } from './gata.js';
 import { GENTE, RECADOS, CONCHAS } from './historia.js'; import { missoes } from './missoes.js'; import { desenhaBase, desenhaMapa, mini } from './mapa.js'; import { Som } from './som.js';
 import { tela as desenho } from './pecas.js';
 const $ = (i) => document.getElementById(i), CH = 'ferias-de-ciber', leve = matchMedia('(pointer:coarse)').matches || innerWidth < 800, el = (t, x, c) => { const e = document.createElement(t); if (x != null) e.textContent = x; if (c) e.className = c; return e; };
 const novo = () => ({ rosto: 'iara', feitas: {}, desc: 55, enzo: 0, conchas: [], rec: 0, redes: {}, cocos: {}, postais: {}, t: 0, desabou: 0 });
-let guardado = null; try { guardado = JSON.parse(localStorage.getItem(CH)); } catch { /* sem jogo salvo */ }
-const E = Object.assign(novo(), guardado || {});
+const E = Object.assign(novo(), abre.salvo || {});
+const fundo = (m) => new Promise((ok, mal) => { const w = new Worker(new URL('./fundo.js', import.meta.url), { type: 'module' }); w.onmessage = (e) => { ok(e.data); w.terminate(); }; w.onerror = mal; w.postMessage(m); });
+// Dois ajudantes dividem o fundo do mar; um terceiro pinta o mapa.
+const NF = 1024, pFundo = Promise.all([fundo({ N: NF, linhas: [0, NF / 2] }), fundo({ N: NF, linhas: [NF / 2, NF] })]).then(([a, b]) => { const d = new Uint16Array(NF * NF); d.set(a); d.set(b, a.length); return d; }), pBase = fundo({ tipo: 'mapa' });
+rosto(abre.rosto).catch(() => {});
 const re = new T.WebGLRenderer({ canvas: $('tela'), antialias: true, powerPreference: 'high-performance' }); re.toneMapping = T.ACESFilmicToneMapping; re.toneMappingExposure = 1.14; re.shadowMap.enabled = true; re.shadowMap.type = T.PCFShadowMap;
 const cena = new T.Scene(), cam = new T.PerspectiveCamera(58, 1, 0.1, 4000); let qual = Math.min(devicePixelRatio, leve ? 1.3 : 1.6);
 const tam = () => { re.setPixelRatio(qual); re.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = cam.aspect < 1 ? 72 : 58; cam.updateProjectionMatrix(); }; tam(); addEventListener('resize', tam);
 
 const J = window.__jogo = { E, cena, som: new Som(), rot: $('rotulos'), missao: null, ocupado: 0, treme: 0, notas: {}, eu: { x: 0, y: 0, z: 0, vy: 0, ang: 0, barco: false, emp: [0, 0] } }, eu = J.eu;
 if (!['localhost', '127.0.0.1'].includes(location.hostname)) delete window.__jogo;
-const ceu = new Ceu(cena, leve), obst = Object.fromEntries(ILHAS.map((i) => [i.id, []])), terras = {};
+progresso('Enchendo o mar…', 0.1); await respira(); const obst = Object.fromEntries(ILHAS.map((i) => [i.id, []])), terras = {};
 const livre = (i) => (x, z, r) => { const q = [...Object.values(i.p), i.rede, i.coco, [-60, 50], [62, -48], [-52, 50]]; for (const k of q) { const [a, b] = lugar(i, k); if (Math.hypot(a - x, b - z) < r + 2.2) return false; } for (const [a, b, R] of i.plano) if (Math.hypot(i.x + a - x, i.z + b - z) < R * 1.02 && r > 1) return false; if (i.id === 'wifi') for (const [a, b] of [[-34, -30], [4, -40]]) if (Math.hypot(a - x, b - z) < r + 5) return false; const p = i.pier, dx = x - p.x0, dz = z - p.z0, s = dx * p.ux + dz * p.uz; return !(s > -12 && s < p.L + 6 && Math.abs(-dx * p.uz + dz * p.ux) < 5 + r); };
-for (const i of ILHAS) { const t = terras[i.id] = fazIlha(i, leve, livre(i)); obst[i.id].push(...t.obst); cena.add(t.G); }
-const coisas = J.coisas = monta(cena, obst, leve), barco = { x: 0, z: 0, a: 0, v: 0, g: coisas.barco };
+for (const [n, i] of ILHAS.entries()) { const t = terras[i.id] = fazIlha(i, leve, livre(i)); obst[i.id].push(...t.obst); cena.add(t.G); progresso('Plantando coqueiros…', 0.15 + n * 0.07); await respira(); }
+const ceu = new Ceu(cena, leve, await pFundo); await respira();
+const coisas = J.coisas = monta(cena, obst, leve); progresso('Armando a rede…', 0.62); await respira(); const barco = { x: 0, z: 0, a: 0, v: 0, g: coisas.barco };
 
 // Conchas: três por ilha, na areia.
 const conchas = []; { const r = dado(77), g = new T.SphereGeometry(0.28, 20, 12, 0, 6.2832, 0, 1.6), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const a = Math.atan2(P.getZ(i), P.getX(i)), k = 1 + Math.cos(a * 11) * 0.07; P.setXYZ(i, P.getX(i) * k, P.getY(i) * 0.5, P.getZ(i) * k); } g.computeVertexNormals(); ILHAS.forEach((i, n) => { for (let k = 0, t = 0; k < 3 && t < 999; t++) { const a = (k + r()) * 2.0944, d = i.R * (0.45 + r() * 0.65), x = i.x + Math.cos(a) * d, z = i.z + Math.sin(a) * d, y = altura(x, z); if (y < 0.5 || y > 12 || obst[i.id].some((o) => Math.hypot(o[0] - x, o[1] - z) < o[2] + 1.3) || Math.abs(altura(x + 1, z) - y) > 0.6) continue; const id = n * 3 + k, m = new T.Mesh(g, new T.MeshStandardMaterial({ color: ['#ff9fb2', '#ffd28a', '#fff1e0'][k], roughness: 0.3, side: T.DoubleSide, emissive: '#ff8a70', emissiveIntensity: 0.25 })); m.position.set(x, y + 0.5, z); m.castShadow = true; m.visible = !E.conchas.includes(id); cena.add(m); conchas.push({ id, i: i.id, x, z, m }); k++; } }); }
@@ -131,17 +136,17 @@ J.passo = (dt) => {
 J.ilhas = ILHA; J.piso = piso; J.olho = olho; J.barco = barco; J.vitrine = { x: 0, y: 0, z: 0 }; desembarca(ILHA.wifi); J.cor1 = 0;
 
 // ───── Abertura ─────
-async function comeca(continua) {
-  J.som.acorda(); $('cortina').classList.add('fecha'); await new Promise((o) => setTimeout(o, 450)); if (heroi) { cena.remove(heroi.G); } heroi = await pessoa({ camisa: ['#1f9e94', '#fff4dc'], calca: '#f4b942' }, E.rosto);
-  cena.add(heroi.G); eu.g = heroi.G; npcs.forEach((n) => cena.remove(n.p.G)); npcs = []; J.npc = {}; const poe = async (k, i, q, modo = 'parado') => { const p = await pessoa(GENTE[k], rostoDe(k)), [x, z] = lugar(ILHA[i], q), [cx, cz] = i === 'luau' ? lugar(ILHA.luau, 'fogueira') : ILHA[i].pier.desce; p.G.position.set(x, piso(x, z), z); p.modo = modo; cena.add(p.G); npcs.push({ k, x, z, p, b: modo, a: Math.atan2(cx - x, cz - z) }); J.npc[k] = p; };
-  await Promise.all([...ILHAS.map((i) => poe(M[i.id].quem, i.id, 'npc')), ...M.luau.conv.map((k, n) => poe(k, 'luau', 'c' + n, k === 'tino' ? 'danca' : 'parado'))]); $('inicio').hidden = true; $('hud').hidden = false; J.camSalta = true; J.cor1 = 0; olho.p = 0.22; await new Promise((o) => setTimeout(o, 120)); $('cortina').classList.remove('fecha'); J.pronto = true;
+const npc = J.npc = {}; async function chama(k, i, q, modo = 'parado') { const p = await pessoa(GENTE[k], rostoDe(k)), [x, z] = lugar(ILHA[i], q), [cx, cz] = i === 'luau' ? lugar(ILHA.luau, 'fogueira') : ILHA[i].pier.desce; p.G.position.set(x, piso(x, z), z); p.modo = modo; await re.compileAsync(p.G, cam, cena); cena.add(p.G); npcs.push({ k, x, z, p, b: modo, a: Math.atan2(cx - x, cz - z) }); npc[k] = p; await respira(); }
+async function comeca({ continua }) {
+  J.som.acorda(); E.rosto = abre.rosto; if (!continua) { const q = E.rosto; for (const k in E) delete E[k]; Object.assign(E, novo(), { rosto: q }); conchas.forEach((c) => { c.m.visible = true; }); }
+  progresso('Chamando o pessoal…', 0.9); heroi = await pessoa({ camisa: ['#1f9e94', '#fff4dc'], calca: '#f4b942' }, E.rosto); await re.compileAsync(heroi.G, cam, cena); cena.add(heroi.G); eu.g = heroi.G;
+  // A entrada só espera quem você escolheu; a gata e o resto do elenco chegam logo depois.
+  progresso('Pronto', 1); $('cortina').classList.add('fecha'); await new Promise((o) => setTimeout(o, 300)); olho.p = 0.22; J.camSalta = true; $('inicio').hidden = true; $('hud').hidden = false; J.passo(0.016); $('cortina').classList.remove('fecha');
+  const resto = (async () => { const g = await carregaGata(leve ? 5 : 8); g.g.scale.setScalar(1.25); g.g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); await re.compileAsync(g.g, cam, cena); gata = { g, x: eu.x - Math.sin(olho.a) * 1.5 + Math.cos(olho.a), z: eu.z - Math.cos(olho.a) * 1.5 - Math.sin(olho.a), a: eu.ang, p: 0, an: 0 }; cena.add(g.g); for (const i of ILHAS) await chama(M[i.id].quem, i.id, 'npc'); for (const [n, k] of M.luau.conv.entries()) await chama(k, 'luau', 'c' + n, k === 'tino' ? 'danca' : 'parado'); J.pronto = true; })(); resto.catch((e) => { console.error(e); J.avisa('Parte do pessoal não chegou. Confira a internet e recarregue.', 'ruim'); });
   if (!continua) { await J.fala('chefe', 'Três anos sem férias! O RH mandou você sumir por dez dias. Pode desligar o celular, está tudo sob controle. O Enzo fica no seu lugar.'); await J.fala('enzo', 'oi!! sou o estagiário!! vai dar tudo certo!! rapidinho, o que é um SIEM?'); await J.fala('pantera', 'Mrrau. (Tem uma gata preta na sua mala. Ela nunca esteve no seu plano de férias. Você é que estava no dela.)'); J.salva(); }
 }
-(async () => {
-  const diz = (t) => { $('carrega').textContent = t; }; J.base = desenhaBase(); requestAnimationFrame(roda); diz('Chamando o pessoal…');
-  try { const { rosto } = await import('./gente.js'); const ids = ['iara', 'lucia', 'davi', 'teo']; let n = 0; const [g] = await Promise.all([carregaGata(leve ? 5 : 9), ...ids.map((i) => rosto(i).then(() => diz(`Chamando o pessoal… ${++n} de 4`)))]); gata = { g, x: eu.x - 1, z: eu.z + 1, a: 0, p: 0, an: 0 }; g.g.scale.setScalar(1.25); g.g.traverse((o) => { if (o.isMesh) o.castShadow = true; }); cena.add(g.g);
-    const fotos = {}; for (const i of ids) { await ret.mostra('voce-' + i, { camisa: ['#1f9e94', '#fff'] }, i); ret.quadro(1); fotos[i] = $('retrato').toDataURL(); }
-    const e = $('entrar'), l = el('div', null, 'rostos'); e.textContent = ''; const bs = ids.map((i, k) => { const b = el('button'), im = el('img'); im.src = fotos[i]; im.alt = 'Personagem ' + (k + 1); b.append(im); b.onclick = () => { E.rosto = i; bs.forEach((x) => x.setAttribute('aria-pressed', x === b)); }; b.setAttribute('aria-pressed', i === E.rosto); l.append(b); return b; }), ln = el('div', null, 'linha'); e.append(el('p', 'Quem vai de férias?'), l, ln); const tem = guardado?.t > 5, bt = (t, c, f) => { const b = el('button', t, c); b.onclick = async () => { ln.querySelectorAll('button').forEach((x) => { x.disabled = true; }); await f(); }; ln.append(b); }; if (tem) bt('Continuar as férias', 'forte', () => comeca(true)); bt(tem ? 'Começar do zero' : 'Começar as férias', tem ? '' : 'forte', () => { const q = E.rosto; for (const k in E) delete E[k]; Object.assign(E, novo(), { rosto: q }); conchas.forEach((c) => { c.m.visible = true; }); return comeca(false); }); J.carregou = true;
-  } catch (x) { console.error(x); diz('O pessoal não chegou. Confira a internet e recarregue a página.'); }
-})();
+try {
+  J.base = desenhaBase(await pBase); progresso('Acendendo o sol…', 0.7);
+  ceu.quer('manha', 1); J.cor1 = 1; await re.compileAsync(cena, cam); progresso('Acendendo o sol…', 0.85); await respira(); J.passo(0.016); ant = performance.now(); requestAnimationFrame(roda); $('inicio').classList.add('vivo'); J.carregou = true; await comeca(await pedido);
+} catch (x) { console.error(x); abre.pediu = abre.pediu || {}; progresso('O jogo não carregou. Confira a internet e recarregue a página.', abre.k || 0); }
 addEventListener('visibilitychange', () => { if (document.hidden) { if (J.pronto) J.salva(); J.som.c?.suspend(); } else J.som.c?.resume(); });
