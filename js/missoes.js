@@ -1,7 +1,7 @@
 // As seis missões. Cada uma recomeça do zero, com sorteio novo, se você errar feio ou desabar de cansaço.
 import { GENTE, PISTAS } from './historia.js';
 import { lugar, ILHA, piso, altura, dado } from './ilhas.js';
-import { wifi, qrs, backups, corrente, luau, PEDRAS, REGRAS, baralha } from './desafios.js';
+import { LOCAIS, wifi, qrs, backups, corrente, luau, PEDRAS, REGRAS, baralha } from './desafios.js';
 import { brilho, caranguejo } from './coisas.js';
 import * as T from '../lib/three.module.min.js';
 
@@ -19,7 +19,7 @@ export function missoes(J) {
       await J.fala('nalu', 'Boas-vindas ao Resort Zero-Dia! Aqui ninguém trabalha. Exceto eu. E, pelo seu jeito de olhar para o roteador, você.');
       await J.fala('nalu', 'Os hóspedes estão recebendo páginas de login esquisitas. Temos cinco antenas com o mesmo nome, e acho que uma delas não é nossa.');
       if (await J.escolhe('nalu', 'Eu tenho a ficha técnica. Você... não está de férias?', ['Estou. Me dá a ficha.', 'Estou. Tchau.'])) return;
-      this.sorteia(); J.missao = this; await J.fala('nalu', 'Está no seu caderno. Leia as exceções com calma: nem tudo que é estranho é falso.');
+      this.sorteia(); J.missao = this; await J.fala('nalu', 'Está no seu caderno. Leia as exceções com calma: nem tudo que é estranho é falso.'); await J.fala('nalu', 'Ah, e o dono achou antena feia. Escondeu todas em objetos de praia: caixa de som, barril de coco, prancha fincada, vaso de planta e abacaxi inflável. Siga a seta vermelha: ela aponta a mais perto que você ainda não leu.');
     },
     async antena(k) {
       if (E.feitas.wifi) return J.avisa('Antena conferida. Pode tomar sol.'); if (!this.d) return J.avisa('Um objeto de praia com uma antena colada. Normal não é. Fale com a Nalu.');
@@ -27,7 +27,7 @@ export function missoes(J) {
       const op = await J.painel(`Antena: ${a.onde}`, [{ dl: [['Nome da rede', 'Zero-Dia Gratis'], ['BSSID', a.mac], ['Canal', a.canal], ['Segurança', a.seg], ['Certificado', a.cert], ['Ligada há', q + ' h']] }], [['Deixar ligada'], ['Desligar: é a falsa', 1]]); if (op !== 1) return;
       if (k === this.d.mal) { J.coisas.ant[k].led.scale.setScalar(0.01); await conclui('wifi', 'nalu', ['Era ela! O dono montou a rede falsa para pegar senha de e-mail. Ele disse que era "pesquisa". Está pesquisando a saída da ilha.']); }
       else { erro(18, 'Era legítima. Caiu a internet do resort e a Nalu trocou todas as antenas.'); this.sorteia(); await J.fala('nalu', 'Essa era nossa! Tive que refazer a configuração inteira. A ficha nova está no caderno. Respira e compara campo por campo.'); }
-    }, alvo() { return this.d ? null : lugar(ILHA.wifi, 'npc'); }, texto() { return this.d ? `Compare as antenas com a ficha (${this.lidas.size}/5 lidas)` : 'Fale com a Nalu, na recepção'; } };
+    }, alvo() { return this.d ? null : lugar(ILHA.wifi, 'npc'); }, texto() { return this.d ? this.lidas.size < 5 ? `Siga a seta e leia as antenas (${this.lidas.size}/5 lidas)` : 'Compare as cinco no caderno e desligue a falsa' : 'Fale com a Nalu, na recepção'; }, pontos() { return this.d && LOCAIS.map((t, k) => ({ p: lugar(ILHA.wifi, 'e' + k), t, ok: this.lidas.has(k) })); } };
 
   // 2. QR: seis adesivos, zero erro.
   M.qr = { quem: 'coco', d: null, v: [], zera() { this.d = null; this.v = []; J.anota('qr'); },
@@ -40,7 +40,7 @@ export function missoes(J) {
       erro(8 + er.length * 4, `${er.length} de 6 erradas.`); await J.painel('O que passou batido', er.map((q) => ({ url: q.u, p: (q.bom ? 'Era oficial. ' : 'Era falso. ') + q.x })), [['Entendi', 1]]); this.sorteia(); await J.fala('coco', 'E enquanto a gente conversava, colaram outros. Povo trabalhador. Recomeça, chefia.');
     },
     async placa(k) { if (E.feitas.qr) return J.avisa('QR conferido.'); if (!this.d) return J.avisa('Um QR code promete coco grátis. Fale antes com o Seu Zé.'); const q = this.d[k], j = this.v[k]; const op = await J.painel('Para onde este QR leva', [{ url: q.u }, { p: j == null ? 'O dono do site é este mesmo?' : 'Você marcou: ' + (j ? 'oficial.' : 'falso.') + ' Pode mudar.' }], [['Oficial, deixar'], ['Falso, arrancar', 1], ['Decidir depois']]); if (op == null || op === 2) return; this.v[k] = op ? 0 : 1; J.avisa(`${this.v.filter((x) => x != null).length}/6 decididas`); },
-    alvo() { return !this.d || this.v.filter((x) => x != null).length === 6 ? lugar(ILHA.qr, 'npc') : null; }, texto() { const n = this.v.filter((x) => x != null).length; return !this.d ? 'Fale com o Seu Zé do Coco' : n < 6 ? `Examine as placas de QR (${n}/6)` : 'Volte ao Seu Zé para conferir'; } };
+    alvo() { return !this.d || this.v.filter((x) => x != null).length === 6 ? lugar(ILHA.qr, 'npc') : null; }, texto() { const n = this.v.filter((x) => x != null).length; return !this.d ? 'Fale com o Seu Zé do Coco' : n < 6 ? `Examine as placas de QR (${n}/6)` : 'Volte ao Seu Zé para conferir'; }, pontos() { return this.d && this.d.map((_, k) => ({ p: lugar(ILHA.qr, 'q' + k), t: 'Placa ' + (k + 1), ok: this.v[k] != null })); } };
 
   // 3. Vulcão: triagem de alertas que caem do céu.
   M.vulcao = { quem: 'magma', on: false, P: [], zera() { this.on = false; this.P.forEach((p) => this.some(p)); this.P = []; },
@@ -78,7 +78,7 @@ export function missoes(J) {
       for (const c of this.C) { c.t += dt; const dx = e.x - c.x, dz = e.z - c.z, d = Math.hypot(dx, dz), casa = Math.hypot(c.cx - c.x, c.cz - c.z), fr = (Math.sin(c.a) * dx + Math.cos(c.a) * dz) / (d || 1), ve = !e.barco && d < 15 && (fr > 0.55 || d < 2.6) && altura(e.x, e.z) > -0.5 && !this.imune; if (ve && casa < 24) { if (!c.viu) J.som.bip(300, 0.2, 0.1, 'square'); c.viu = 1.6; } else c.viu = Math.max(0, c.viu - dt); let al, v; if (c.viu && casa < 26) { al = Math.atan2(dx, dz); v = 7.1; } else if (casa > 11) { al = Math.atan2(c.cx - c.x, c.cz - c.z); v = 3.2; } else { al = c.a + Math.sin(c.t * 0.7 + c.cx) * dt * 2.2; v = Math.sin(c.t * 0.5) > -0.3 ? 2.4 : 0; } let da = al - c.a; da = Math.atan2(Math.sin(da), Math.cos(da)); c.a += Math.max(-dt * 4, Math.min(dt * 4, da)); const nx = c.x + Math.sin(c.a) * v * dt, nz = c.z + Math.cos(c.a) * v * dt; if (altura(nx, nz) > 0.1) { c.x = nx; c.z = nz; } else c.a += dt * 5; c.g.position.set(c.x, piso(c.x, c.z), c.z); c.g.rotation.y = c.a; c.g.scale.setScalar(c.viu ? 1.35 : 1.1); if (v) c.g.anda(c.t);
         if (d < 1.25 && ve) { this.imune = 3; if (this.leva != null) { const b = J.coisas.baus[this.leva], [x, z] = lugar(ILHA.ransom, postos[this.leva]); b.position.set(x, piso(x, z), z); b.scale.setScalar(1); this.leva = null; erro(10, 'Beliscão! O baú voltou para o lugar.'); } else erro(7, 'Beliscão!'); e.vy = 5; e.y += 0.1; e.emp = [dx / d * 9, dz / d * 9]; } }
     },
-    perigo() { return this.C.map((c) => [c.x, c.z]); }, alvo() { return !this.d || this.leva != null ? lugar(ILHA.ransom, 'npc') : null; }, texto() { return !this.d ? 'Fale com o Capitão Ransom' : this.leva != null ? 'Leve o baú ao Capitão, sem ser visto' : `Investigue os baús (${this.lidos.size}/6 lidos · ${this.feito}/3 restaurados)`; } };
+    perigo() { return this.C.map((c) => [c.x, c.z]); }, alvo() { return !this.d || this.leva != null ? lugar(ILHA.ransom, 'npc') : null; }, texto() { return !this.d ? 'Fale com o Capitão Ransom' : this.leva != null ? 'Leve o baú ao Capitão, sem ser visto' : `Investigue os baús (${this.lidos.size}/6 lidos · ${this.feito}/3 restaurados)`; }, pontos() { return this.d && this.leva == null && postos.map((q, k) => ({ p: lugar(ILHA.ransom, q), t: 'Baú ' + (k + 1), ok: this.lidos.has(k), k })).filter((x) => J.coisas.baus[x.k].scale.x === 1); } };
 
   // 5. Luau: duas pessoas mentem.
   const conv = ['bia', 'otto', 'marcos', 'celia', 'tino'];
@@ -92,7 +92,7 @@ export function missoes(J) {
       erro(20, 'Dupla errada. O clima pesou.'); this.sorteia(); return J.fala('mare', 'Não eram esses. Os golpistas perceberam e combinaram outra história com todo mundo. Recomece as conversas.');
     },
     async convidado(i) { const k = conv[i]; if (E.feitas.luau) return J.fala(k, this.d?.L.includes(i) || E.dupla?.includes(i) ? 'Trezentos cocos... Eu devia ter estudado.' : 'Que noite linda! Me disseram para nunca passar código nenhum. Nem o da rifa.'); if (!this.d) return J.fala(k, ['A lua está ótima. Já o sinal, péssimo.', 'Óculos escuros à noite é estilo. E eu bati no coqueiro.', 'Trabalho com suporte. Eu sei o que parece.', 'E você, trabalha com o quê? Onde? Com quem? É só curiosidade!', 'Não para, não para, não para!'][i]); this.ouvi.add(i); this.nota(); return J.fala(k, this.d.falas[i]); },
-    alvo() { return !this.d || this.ouvi.size === 5 ? lugar(ILHA.luau, 'npc') : null; }, texto() { return !this.d ? 'Fale com a Dona Maré' : this.ouvi.size < 5 ? `Ouça os convidados (${this.ouvi.size}/5)` : 'Diga a dupla à Dona Maré'; } };
+    alvo() { return !this.d || this.ouvi.size === 5 ? lugar(ILHA.luau, 'npc') : null; }, texto() { return !this.d ? 'Fale com a Dona Maré' : this.ouvi.size < 5 ? `Ouça os convidados (${this.ouvi.size}/5)` : 'Diga a dupla à Dona Maré'; }, pontos() { return this.d && conv.map((c, k) => ({ p: lugar(ILHA.luau, 'c' + k), t: nome(c).split(' ')[0], ok: this.ouvi.has(k) })); } };
 
   // 6. Final.
   M.sem = { quem: 'ermita', on: false, zera() { this.on = false; },
